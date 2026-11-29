@@ -2,6 +2,8 @@ import { z } from "zod";
 import type { RegisterFn } from "@/types.ts";
 
 const accountId = z.number().describe("The account ID");
+// Chatwoot stores a message without a status as a draft, which is never sent.
+const deliveryStatus = z.enum(["pending", "draft"]);
 
 export const register: RegisterFn = (server, client) => {
   const base = (accountId: number, conversationId: number) =>
@@ -43,9 +45,7 @@ export const register: RegisterFn = (server, client) => {
           .enum(["outgoing", "incoming"])
           .optional()
           .describe("Message type"),
-        // Chatwoot stores a message without a status as a draft, which is never sent.
-        status: z
-          .enum(["pending", "draft"])
+        status: deliveryStatus
           .default("pending")
           .describe(
             "'pending' schedules it for delivery; 'draft' is never sent",
@@ -71,6 +71,11 @@ export const register: RegisterFn = (server, client) => {
         scheduled_message_id: z.number().describe("Scheduled message ID"),
         content: z.string().optional().describe("Message content"),
         scheduled_at: z.string().optional().describe("ISO 8601 datetime"),
+        status: deliveryStatus
+          .optional()
+          .describe(
+            "'pending' schedules a draft for delivery; 'draft' holds it back",
+          ),
       },
       annotations: { idempotentHint: true },
     },

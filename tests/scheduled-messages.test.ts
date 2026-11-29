@@ -5,6 +5,21 @@ import { ChatwootClient } from "@/client.ts";
 import { createServer } from "@/server.ts";
 
 const originalFetch = globalThis.fetch;
+let sentBodies: unknown[];
+
+beforeEach(() => {
+  sentBodies = [];
+  const fetchMock = mock(async (_url: string, init?: RequestInit) => {
+    sentBodies.push(JSON.parse(String(init?.body)));
+    return Response.json({ id: 1 });
+  });
+  // biome-ignore lint/suspicious/noExplicitAny: mock fetch override
+  globalThis.fetch = fetchMock as any;
+});
+
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+});
 
 async function connectedClient() {
   const server = createServer(
@@ -20,37 +35,22 @@ async function connectedClient() {
   return client;
 }
 
+async function send(name: string, args: Record<string, unknown>) {
+  const client = await connectedClient();
+  await client.callTool({
+    name,
+    arguments: { account_id: 1, conversation_id: 2, ...args },
+  });
+  return sentBodies[0];
+}
+
 describe("scheduled_messages_create", () => {
-  let sentBodies: unknown[];
-
-  beforeEach(() => {
-    sentBodies = [];
-    const fetchMock = mock(async (_url: string, init?: RequestInit) => {
-      sentBodies.push(JSON.parse(String(init?.body)));
-      return Response.json({ id: 1 });
+  const schedule = (extra: Record<string, unknown> = {}) =>
+    send("scheduled_messages_create", {
+      content: "hello",
+      scheduled_at: "2030-01-01T00:00:00Z",
+      ...extra,
     });
-    // biome-ignore lint/suspicious/noExplicitAny: mock fetch override
-    globalThis.fetch = fetchMock as any;
-  });
-
-  afterEach(() => {
-    globalThis.fetch = originalFetch;
-  });
-
-  const schedule = async (extra: Record<string, unknown> = {}) => {
-    const client = await connectedClient();
-    await client.callTool({
-      name: "scheduled_messages_create",
-      arguments: {
-        account_id: 1,
-        conversation_id: 2,
-        content: "hello",
-        scheduled_at: "2030-01-01T00:00:00Z",
-        ...extra,
-      },
-    });
-    return sentBodies[0];
-  };
 
   test("schedules the message for delivery by default", async () => {
     expect(await schedule()).toMatchObject({ status: "pending" });
@@ -60,5 +60,23 @@ describe("scheduled_messages_create", () => {
     expect(await schedule({ status: "draft" })).toMatchObject({
       status: "draft",
     });
+  });
+});
+
+describe("scheduled_messages_update", () => {
+  const update = (changes: Record<string, unknown>) =>
+    send("scheduled_messages_update", {
+      scheduled_message_id: 3,
+      ...changes,
+    });
+
+  test("promotes a draft to a scheduled message", async () => {
+    expect(await update({ status: "pending" })).toMatchObject({
+      status: "pending",
+    });
+  });
+
+  test("leaves the status alone when the caller does not change it", async () => {
+    expect(await update({ content: "edited" })).not.toHaveProperty("status");
   });
 });
