@@ -43,6 +43,13 @@ export const register: RegisterFn = (server, client) => {
           .enum(["outgoing", "incoming"])
           .optional()
           .describe("Message type"),
+        // Chatwoot stores a message without a status as a draft, which is never sent.
+        status: z
+          .enum(["pending", "draft"])
+          .default("pending")
+          .describe(
+            "'pending' schedules it for delivery; 'draft' is never sent",
+          ),
       },
     },
     async ({ account_id, conversation_id, ...body }) => {
