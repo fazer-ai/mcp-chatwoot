@@ -21,7 +21,7 @@ export const register: RegisterFn = (server, client) => {
     {
       title: "List WhatsApp Groups of an Inbox",
       description:
-        "[fazer.ai] List, 100 at a time, the WhatsApp groups the inbox's number is still in, and whether each is on in this inbox. Groups the number left are not listed.",
+        "[fazer.ai] List, in numbered pages of 25, the WhatsApp groups the inbox's number is still in, and whether each is on in this inbox. Groups the number left are not listed. meta has the totals of the search: total (every group) and shown_total (those on here).",
       inputSchema: {
         account_id: accountId,
         inbox_id: inboxId,
@@ -29,18 +29,19 @@ export const register: RegisterFn = (server, client) => {
         shown: z
           .boolean()
           .optional()
-          .describe(
-            "true for only the groups on here, false for only those off",
-          ),
-        offset: z
-          .number()
-          .optional()
-          .describe("How many rows were already read (default 0)"),
+          .describe("true for only the groups on here"),
+        page: z.number().optional().describe("Page number (default 1)"),
       },
       annotations: { readOnlyHint: true },
     },
-    async ({ account_id, inbox_id, q, shown, offset }) =>
-      text(await client.get(base(account_id, inbox_id), { q, shown, offset })),
+    async ({ account_id, inbox_id, q, shown, page }) =>
+      text(
+        await client.get(base(account_id, inbox_id), {
+          q,
+          shown: shown ? true : undefined,
+          page,
+        }),
+      ),
   );
 
   server.registerTool(
@@ -68,35 +69,43 @@ export const register: RegisterFn = (server, client) => {
   server.registerTool(
     "whatsapp_groups_bulk_set_shown",
     {
-      title: "Turn On or Off Every Listed WhatsApp Group",
+      title: "Turn WhatsApp Groups On or Off in Bulk",
       description:
-        "[fazer.ai] Turn on (shown: true) or off every group the inbox lists under the search q and the filter, in the background. Groups the number left and groups already in the target state are left out and not counted. With dry_run, only returns the count it would change. Otherwise returns the operation: read its progress with whatsapp_groups_bulk_status. The confirmed groups can be passed as contact_ids (from the dry_run answer), so a group that would change and was not confirmed is left alone. An inbox runs one bulk action at a time: another is refused (409) while one runs. Administrators only.",
+        "[fazer.ai] Turn on (shown: true) or off, in the background, either the groups given as contact_ids (at most 100) or, without contact_ids, every group of the search q (only those on here with filter: shown), which the server reads when the action starts. Groups the number left and groups already in the target state are left out and not counted. With dry_run, only returns the count it would change. Otherwise returns the operation: read its progress with whatsapp_groups_bulk_status. An inbox runs one bulk action at a time: another is refused (409) while one runs. Administrators only.",
       inputSchema: {
         account_id: accountId,
         inbox_id: inboxId,
         shown: z.boolean().describe("true turns the groups on, false off"),
-        q: z.string().optional().describe("Only groups whose name matches"),
-        filter: z
-          .enum(["shown", "hidden"])
-          .optional()
-          .describe("Only groups on here (shown) or off (hidden)"),
-        dry_run: z
-          .boolean()
-          .optional()
-          .describe(
-            "Only return the groups it would change (count and contact_ids)",
-          ),
         contact_ids: z
           .array(z.number())
           .optional()
           .describe(
-            "Limit the action to these groups (the contact_ids of a dry_run)",
+            "The groups to change, by contact id. Leave out to act on a whole search.",
           ),
+        q: z
+          .string()
+          .optional()
+          .describe("Without contact_ids: only groups whose name matches"),
+        filter: z
+          .enum(["shown"])
+          .optional()
+          .describe("Without contact_ids: only the groups on here"),
+        dry_run: z
+          .boolean()
+          .optional()
+          .describe("Only return how many groups it would change"),
       },
       annotations: { idempotentHint: true },
     },
-    async ({ account_id, inbox_id, ...body }) =>
-      text(await client.post(`${base(account_id, inbox_id)}/bulk`, body)),
+    async ({ account_id, inbox_id, shown, contact_ids, q, filter, dry_run }) =>
+      text(
+        await client.post(
+          `${base(account_id, inbox_id)}/bulk`,
+          contact_ids
+            ? { shown, contact_ids, dry_run }
+            : { shown, all: true, q, filter, dry_run },
+        ),
+      ),
   );
 
   server.registerTool(
