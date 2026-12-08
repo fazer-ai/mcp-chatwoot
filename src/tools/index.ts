@@ -26,6 +26,7 @@ import { register as registerReports } from "./reports.ts";
 import { register as registerScheduledMessages } from "./scheduled-messages.ts";
 import { register as registerTeams } from "./teams.ts";
 import { register as registerWebhooks } from "./webhooks.ts";
+import { register as registerWhatsappGroups } from "./whatsapp-groups.ts";
 
 const registrations = [
   registerAccount,
@@ -53,6 +54,7 @@ const registrations = [
   registerScheduledMessages,
   registerTeams,
   registerWebhooks,
+  registerWhatsappGroups,
 ];
 
 export function registerAllTools(
