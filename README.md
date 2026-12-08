@@ -3,14 +3,14 @@
 [![npm version](https://img.shields.io/npm/v/@fazer-ai/mcp-chatwoot.svg)](https://www.npmjs.com/package/@fazer-ai/mcp-chatwoot)
 [![npm downloads](https://img.shields.io/npm/dm/@fazer-ai/mcp-chatwoot.svg)](https://www.npmjs.com/package/@fazer-ai/mcp-chatwoot)
 
-A [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) server that exposes the full [Chatwoot](https://www.chatwoot.com/) API — including [fazer.ai](https://fazer.ai) exclusive features — as **129 tools** for use with AI assistants like Claude, VS Code Copilot, and others.
+A [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) server that exposes the full [Chatwoot](https://www.chatwoot.com/) API — including [fazer.ai](https://fazer.ai) exclusive features — as **133 tools** for use with AI assistants like Claude, VS Code Copilot, and others.
 
 ## Features
 
-- **129 tools** covering all Chatwoot API endpoints
+- **133 tools** covering all Chatwoot API endpoints
 - Account, Agents, Contacts, Conversations, Messages, Inboxes, Teams, and more
 - Reports (v1 & v2), Help Center, Automation Rules, Custom Attributes, Custom Filters
-- **[fazer.ai] exclusive**: Kanban Boards, Kanban Steps, Kanban Tasks, Kanban Audit Events, Kanban Preferences, Scheduled Messages
+- **[fazer.ai] exclusive**: Kanban Boards, Kanban Steps, Kanban Tasks, Kanban Audit Events, Kanban Preferences, Scheduled Messages, WhatsApp Groups
 - Proper MCP tool annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`)
 - Multi-account support (`account_id` is a per-tool argument)
 - stdio transport (compatible with Claude Desktop, VS Code, and any MCP client)
@@ -85,7 +85,7 @@ Add to your `.vscode/mcp.json`:
 }
 ```
 
-## Available Tools (129)
+## Available Tools (133)
 
 ### Account (2)
 
@@ -146,6 +146,10 @@ Add to your `.vscode/mcp.json`:
 ### Inboxes (11)
 
 `inboxes_list`, `inboxes_get`, `inboxes_create`, `inboxes_update`, `inboxes_get_agent_bot`, `inboxes_set_agent_bot`, `inbox_members_list`, `inbox_members_create`, `inbox_members_update`, `inbox_members_delete`
+
+### WhatsApp Groups (4) [fazer.ai]
+
+`whatsapp_groups_list`, `whatsapp_groups_set_shown`, `whatsapp_groups_bulk_set_shown`, `whatsapp_groups_bulk_status`
 
 ### Integrations (4)
 
